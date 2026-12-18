@@ -22,17 +22,17 @@ Without options, hihtml validates HTML files and checks for deprecated markup in
 
 | Flag | Description |
 |---|---|
-| `-c`, `--check-code` | Check HTML code: validate and check for deprecated markup (default) |
-| `-l`, `--check-links` | Check all external http/https URLs for broken references, and same-document fragment links (`#…`) for missing targets |
-| `-m`, `--minify` | Minify HTML files in-place, or to `--output` |
-| `-a`, `--all` | Check HTML code and links, then minify if there are no validation errors (built-in conformance gate—different from using all individual flags together) |
-| `-i`, `--input <dir>` | Input directory (alternative to the positional argument; default: current directory) |
-| `-o`, `--output <dir>` | Output directory for minification |
-| `-s`, `--settings <file>` | Load configuration from a specific JSON file (overrides CWD config lookup) |
-| `-q`, `--quiet` | Suppress output when no issues are found |
-| `-r`, `--report [file]` | Save a JSON report (default: hihtml-report.json) |
-| `-v`, `--version` | Show version number |
-| `-h`, `--help` | Show help |
+| `--check-code`, `-c` | Check HTML code: validate and check for deprecated markup (default) |
+| `--check-links`, `-l` | Check all external http/https URLs for broken references, and same-document fragment links (`#…`) for missing targets |
+| `--minify`, `-m` | Minify HTML files in-place, or to `--output` |
+| `--all`, `-a` | Check HTML code and links, then minify if there are no validation errors (built-in conformance gate—different from using all individual flags together) |
+| `--input <dir>`, `-i <dir>` | Input directory (alternative to the positional argument; default: current directory) |
+| `--output <dir>`, `-o <dir>` | Output directory for minification |
+| `--settings <file>`, `-s <file>` | Load configuration from a specific JSON file (overrides CWD config lookup) |
+| `--quiet`, `-q` | Suppress output when no issues are found |
+| `--report [file]`, `-r [file]` | Save a JSON report (default: hihtml-report.json) |
+| `--version`, `-v` | Show version number |
+| `--help`, `-h` | Show help |
 
 ##### Example Commands
 
