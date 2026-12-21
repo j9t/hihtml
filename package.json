@@ -6,15 +6,15 @@
   "dependencies": {
     "commander": "^15.1.0",
     "entities": "^9.0.0",
-    "html-minifier": "^5.4.1",
-    "html-validate": "^11.21.1",
+    "html-minifier": "^5.5.3",
+    "html-validate": "^11.29.0",
     "obsohtml": "^2.1.1"
   },
   "description": "The HTML supertool to validate, link-check, and minify web pages",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
-    "eslint": "^10.14.0",
+    "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "typescript": "^7.0.2"
   },
