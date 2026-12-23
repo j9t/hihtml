@@ -1934,8 +1934,11 @@ describe('Progress', () => {
   test('Shows a bar, the share done, and the count', () => {
     const { stream, text } = fakeStream();
     const progress = makeProgress('Validating', 4, { stream });
-    assert.match(text(), /Validating {2}[━─]{24} {3}0% {2}0\/4$/);
-    progress.complete();
+    try {
+      assert.match(text(), /Validating {2}[━─]{24} {3}0% {2}0\/4$/);
+    } finally {
+      progress.complete();
+    }
   });
 
   test('Marks completion by symbol, not only by color', () => {
@@ -1959,8 +1962,11 @@ describe('Progress', () => {
   test('Leaves interrupts to the system', () => {
     const before = process.listenerCount('SIGINT');
     const progress = makeProgress('Validating', 1, { stream: fakeStream().stream });
-    assert.strictEqual(process.listenerCount('SIGINT'), before);
-    progress.complete();
+    try {
+      assert.strictEqual(process.listenerCount('SIGINT'), before);
+    } finally {
+      progress.complete();
+    }
   });
 
   test('Writes nothing outside of terminals or without items', () => {
