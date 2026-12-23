@@ -32,12 +32,18 @@ export function makeProgress(label, total, { leadingNewline = false, stream = pr
     const filled = Math.round(ratio * WIDTH_BAR);
     const percent = `${Math.floor(ratio * 100)}%`.padStart(4);
     const count = `${done}/${total}`;
-    // A wrapped line couldn’t be redrawn in place
-    const widthFull = `⠋ ${label}  ${percent}  ${count}`.length + WIDTH_BAR + 1;
-    const bar = widthFull < (stream.columns || 80)
+    const spinner = paint('cyan', FRAMES[frame++ % FRAMES.length]);
+    // A wrapped line couldn’t be redrawn in place, so the bar goes first, and then label and count
+    const columns = stream.columns || 80;
+    const widthCompact = `⠋ ${label}  ${percent}  ${count}`.length;
+    if (widthCompact > columns) {
+      stream.write(`${LINE_CLEAR}${spinner} ${percent}`);
+      return;
+    }
+    const bar = widthCompact + WIDTH_BAR + 1 < columns
       ? `${paint('cyan', '━'.repeat(filled))}${paint('dim', rest.repeat(WIDTH_BAR - filled))} `
       : '';
-    stream.write(`${LINE_CLEAR}${paint('cyan', FRAMES[frame++ % FRAMES.length])} ${paint('bold', label)}  ${bar}${percent}  ${count}`);
+    stream.write(`${LINE_CLEAR}${spinner} ${paint('bold', label)}  ${bar}${percent}  ${count}`);
   };
 
   // The cursor stays visible, as restoring it on Ctrl+C takes a `SIGINT` handler, which synchronous work would keep from running

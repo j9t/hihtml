@@ -1958,6 +1958,19 @@ describe('Progress', () => {
     assert.match(text(), /Checking links {2} {2}0% {2}0\/4/);
   });
 
+  test('Does not wrap the line it redraws', () => {
+    // The compact line takes 27 columns
+    for (const [columns, expected] of /** @type {const} */ ([[27, '⠋ Checking links    0%  0/4'], [26, '⠋   0%']])) {
+      const { stream, text } = fakeStream({ columns });
+      const progress = makeProgress('Checking links', 4, { stream });
+      try {
+        assert.strictEqual(text().replace('\r', ''), expected);
+      } finally {
+        progress.complete();
+      }
+    }
+  });
+
   // A handler can’t run during synchronous work, so Ctrl+C would be ignored
   test('Leaves interrupts to the system', () => {
     const before = process.listenerCount('SIGINT');
