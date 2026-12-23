@@ -14,6 +14,7 @@ import { collect, read, HTML_EXTENSIONS, EXCLUDED_DIRS } from '../src/lib/files.
 import { DEFAULT_CONCURRENCY } from '../src/lib/concurrency.js';
 import { loadConfig } from '../src/lib/config.js';
 import { formatValidationResult, formatDeprecationResult, formatLinkCheckResult, formatMinificationResult, style } from '../src/lib/output.js';
+import { makeProgress } from '../src/lib/progress.js';
 
 /** @typedef {import('../src/adapters/check-code.js').ResultCode} ResultCode */
 
@@ -121,35 +122,6 @@ if (typeof opts.report === 'string' && !/\.json$/i.test(opts.report)) {
 const isDefault = !opts.all && !opts.checkCode && !opts.minify && !opts.checkLinks;
 if (isDefault) opts.checkCode = true;
 
-/**
- * Returns progress controls that write a live counter to STDERR in TTY mode.
- * Call `tick()` per item processed; call `complete(hasIssues)` when done to set the final dot color.
- * @param {string} label
- * @param {number} total
- * @param {{ leadingNewline?: boolean }} [opts]
- * @returns {{ tick: () => void, complete: (hasIssues?: boolean) => void }}
- */
-function makeProgress(label, total, { leadingNewline = false } = {}) {
-  if (!process.stderr.isTTY || total === 0) return { tick: () => {}, complete: () => {} };
-  let done = 0;
-  let visible = true;
-  const dot = () => visible ? styleText('blue', '●') : ' ';
-  process.stderr.write(`${leadingNewline ? '\n' : ''}${label}: 0/${total} ${dot()}`);
-  const timer = setInterval(() => {
-    visible = !visible;
-    process.stderr.write(`\r${label}: ${done}/${total} ${dot()}`);
-  }, 500);
-  const tick = () => {
-    done++;
-    process.stderr.write(`\r${label}: ${done}/${total} ${dot()}`);
-  };
-  const complete = (hasIssues = false) => {
-    clearInterval(timer);
-    process.stderr.write(`\r${label}: ${total}/${total} ${hasIssues ? styleText('yellow', '●') : styleText('green', '●')}\n`);
-  };
-  return { tick, complete };
-}
-
 (async () => {
   try {
     const config = await loadConfig(process.cwd(), opts.settings);
@@ -223,7 +195,7 @@ function makeProgress(label, total, { leadingNewline = false } = {}) {
     if (opts.checkCode || opts.all) {
       const validatePreset = config.validation?.preset ?? 'standard';
       const validateIgnore = config.validation?.ignore ?? [];
-      const validateProg = makeProgress('Validating', files.length, { leadingNewline: true });
+      const validateProg = makeProgress('Validating', files.length);
       checkResult = await checkCode(files, { preset: validatePreset, ignore: validateIgnore, contents, onProgress: validateProg.tick });
       validateProg.complete(
         checkResult.validation.countErrors > 0
@@ -248,7 +220,7 @@ function makeProgress(label, total, { leadingNewline = false } = {}) {
         warnOnPermanentRedirects: config.links?.warnOnPermanentRedirects,
         ignore: config.links?.ignore,
         contents,
-        onStart: (total) => { linkProg = makeProgress('Checking links', total, { leadingNewline: true }); },
+        onStart: (total) => { linkProg = makeProgress('Checking links', total); },
         onProgress: ()      => linkProg.tick(),
       });
       linkProg.complete(
@@ -294,7 +266,7 @@ function makeProgress(label, total, { leadingNewline = false } = {}) {
       // For `--minify` alone, contents is undefined and minify reads files itself
       const minifyPreset = config.minification?.preset  ?? 'comprehensive';
       const minifyOpts = config.minification?.options ?? {};
-      const minifyProg = makeProgress('Minifying', files.length, { leadingNewline: true });
+      const minifyProg = makeProgress('Minifying', files.length, { leadingNewline: inPlace });
       const minifyResult = await minify(files, outPaths, {
         preset: minifyPreset,
         options: minifyOpts,

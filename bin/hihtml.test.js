@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { Writable } from 'node:stream';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, test, before, after } from 'node:test';
@@ -14,6 +15,7 @@ import { checkLinks, checkLinksString } from '../src/adapters/check-links.js';
 import { minify, minifyString } from '../src/adapters/minify.js';
 import { collect, read } from '../src/lib/files.js';
 import { loadConfig } from '../src/lib/config.js';
+import { makeProgress } from '../src/lib/progress.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const scriptPath = path.join(__dirname, 'hihtml.js');
@@ -1913,5 +1915,61 @@ describe('Load config', () => {
     fs.writeFileSync(path.join(configDir, '.hihtml.json'), JSON.stringify({ validation: { preset: 42 } }));
     await assert.rejects(() => loadConfig(configDir), /validation\.preset.*must be a string or a non-empty array of strings/);
     fs.rmSync(configDir, { recursive: true, force: true });
+  });
+});
+
+// Progress
+
+describe('Progress', () => {
+  /** Records what is written, posing as a terminal unless told otherwise */
+  function fakeStream({ isTTY = true, columns = 80 } = {}) {
+    /** @type {string[]} */
+    const chunks = [];
+    const stream = Object.assign(new Writable({
+      write(chunk, _encoding, callback) { chunks.push(String(chunk)); callback(); },
+    }), { isTTY, columns });
+    return { stream, raw: () => chunks.join(''), text: () => stripVTControlCharacters(chunks.join('')) };
+  }
+
+  test('Shows a bar, the share done, and the count', () => {
+    const { stream, text } = fakeStream();
+    const progress = makeProgress('Validating', 4, { stream });
+    assert.match(text(), /Validating {2}[━─]{24} {3}0% {2}0\/4$/);
+    progress.complete();
+  });
+
+  test('Marks completion by symbol, not only by color', () => {
+    const clean = fakeStream();
+    makeProgress('Validating', 2, { stream: clean.stream }).complete();
+    assert.ok(clean.text().endsWith('✔ Validating  2/2\n'));
+
+    const issues = fakeStream();
+    makeProgress('Validating', 2, { stream: issues.stream }).complete(true);
+    assert.ok(issues.text().endsWith('⚠ Validating  2/2\n'));
+  });
+
+  test('Leaves out the bar where the terminal is too narrow', () => {
+    const { stream, text } = fakeStream({ columns: 40 });
+    makeProgress('Checking links', 4, { stream }).complete();
+    assert.doesNotMatch(text(), /[━─]/);
+    assert.match(text(), /Checking links {2} {2}0% {2}0\/4/);
+  });
+
+  // A handler can’t run during synchronous work, so Ctrl+C would be ignored
+  test('Leaves interrupts to the system', () => {
+    const before = process.listenerCount('SIGINT');
+    const progress = makeProgress('Validating', 1, { stream: fakeStream().stream });
+    assert.strictEqual(process.listenerCount('SIGINT'), before);
+    progress.complete();
+  });
+
+  test('Writes nothing outside of terminals or without items', () => {
+    const piped = fakeStream({ isTTY: false });
+    const empty = fakeStream();
+    for (const progress of [makeProgress('Reading', 2, { stream: piped.stream }), makeProgress('Reading', 0, { stream: empty.stream })]) {
+      progress.tick();
+      progress.complete();
+    }
+    assert.strictEqual(piped.raw() + empty.raw(), '');
   });
 });
