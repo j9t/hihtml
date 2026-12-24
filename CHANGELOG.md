@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ### Changed
 
+* Changed the progress display in terminals to an animated bar with percentage and count, marking finished steps with “✔” (or “⚠” when there are issues) rather than by color alone
 * Changed the link checker’s user agent to `hihtml/<version> (+https://github.com/j9t/hihtml; link-checker)`, adding the project’s URL
 
 ## [1.8.3] - 2026-11-03
